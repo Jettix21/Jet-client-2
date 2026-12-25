@@ -2,10 +2,10 @@ package jet;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.*;
@@ -52,8 +52,8 @@ public class Textures {
                     return null;
                 }
             }
-            Identifier id = Identifier.of("jetclient", folder);
-            MinecraftClient.getInstance().getTextureManager().registerTexture(id, new NativeImageBackedTexture(img));
+            Identifier id = Identifier.fromNamespaceAndPath("jetclient", folder);
+            Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "jetclient", img));
             return id;
         } catch (Exception e) {
             status = "Could not load " + name;
@@ -61,7 +61,7 @@ public class Textures {
         }
     }
 
-    // NativeImage colors are ABGR
+    // NativeImage.setPixel takes ARGB
     private static NativeImage gradient(int style) {
         NativeImage img = new NativeImage(64, 32, true);
         int[][] ends = {{10, 10, 14, 60, 60, 75}, {10, 20, 60, 40, 170, 255}, {60, 10, 80, 255, 130, 60}};
@@ -69,7 +69,7 @@ public class Textures {
         for (int x = 0; x < 64; x++) for (int y = 0; y < 32; y++) {
             float t = Math.min(1f, y / 17f);
             int r = (int) (e[0] + (e[3] - e[0]) * t), g = (int) (e[1] + (e[4] - e[1]) * t), b = (int) (e[2] + (e[5] - e[2]) * t);
-            img.setColor(x, y, 0xFF000000 | b << 16 | g << 8 | r);
+            img.setPixel(x, y, 0xFF000000 | r << 16 | g << 8 | b);
         }
         return img;
     }
@@ -98,7 +98,7 @@ public class Textures {
                 byte[] png = get(tex.get("url").getAsString().replace("http://", "https://"),
                         HttpResponse.BodyHandlers.ofByteArray());
                 Files.write(Config.DIR.resolve("skins").resolve(name + ".png"), png);
-                MinecraftClient.getInstance().execute(() -> {
+                Minecraft.getInstance().execute(() -> {
                     JetClient.CFG.skin = name + ".png";
                     JetClient.CFG.slim = slim;
                     JetClient.CFG.save();

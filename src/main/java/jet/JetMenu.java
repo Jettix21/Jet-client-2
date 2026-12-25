@@ -1,14 +1,14 @@
 package jet;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import java.util.function.IntConsumer;
-import net.minecraft.text.Text;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public class JetMenu extends Screen {
     private static final String[] TABS = {"Scoreboard", "Skins", "Capes", "Custom Sky", "Text", "Keyboard",
@@ -19,7 +19,7 @@ public class JetMenu extends Screen {
     private String note = "";
 
     public JetMenu(Screen parent) {
-        super(Text.literal("Jet Menu"));
+        super(Component.literal("Jet Menu"));
         this.parent = parent;
     }
 
@@ -29,8 +29,8 @@ public class JetMenu extends Screen {
         top = height / 2 - 115;
         for (int i = 0; i < TABS.length; i++) {
             int n = i;
-            addDrawableChild(new JetButton(left + 6, top + 8 + i * 18, 90, 16, TABS[i], i == tab,
-                    () -> { tab = n; Textures.status = ""; clearAndInit(); }));
+            addRenderableWidget(new JetButton(left + 6, top + 8 + i * 18, 90, 16, TABS[i], i == tab,
+                    () -> { tab = n; Textures.status = ""; rebuildWidgets(); }));
         }
         row = top + 30;
         note = "";
@@ -79,14 +79,14 @@ public class JetMenu extends Screen {
                 slider("Opacity", 0, 100, c.keyAlpha, v -> c.keyAlpha = v);
             }
             case 6 -> {
-                TextFieldWidget name = field("Minecraft username", "", 16, s -> {});
-                button("Steal skin", () -> Textures.steal(name.getText().trim()));
+                EditBox name = field("Minecraft username", "", 16, s -> {});
+                button("Steal skin", () -> Textures.steal(name.getValue().trim()));
                 button("Back to my own skin", () -> { c.skin = ""; c.slim = false; Textures.loadSaved(); });
             }
             case 7 -> {
                 field("@handle or channel link", c.ytChannel, 100, s -> c.ytChannel = s);
-                TextFieldWidget key = field("YouTube API key", c.ytKey, 100, s -> c.ytKey = s);
-                key.setRenderTextProvider((s, i) -> Text.literal("*".repeat(s.length())).asOrderedText());
+                EditBox key = field("YouTube API key", c.ytKey, 100, s -> c.ytKey = s);
+                key.addFormatter((s, i) -> Component.literal("*".repeat(s.length())).getVisualOrderText());
                 button("Link / refresh", Online::youtube);
                 toggle("Show on screen", c.showSubs, () -> c.showSubs ^= true);
             }
@@ -119,22 +119,22 @@ public class JetMenu extends Screen {
     }
 
     private void button(String text, Runnable r) {
-        addDrawableChild(new JetButton(left + 120, row, 250, 18, text, false,
-                () -> { r.run(); JetClient.CFG.save(); clearAndInit(); }));
+        addRenderableWidget(new JetButton(left + 120, row, 250, 18, text, false,
+                () -> { r.run(); JetClient.CFG.save(); rebuildWidgets(); }));
         row += 22;
     }
 
     private void half(int side, String text, Runnable r) {
-        addDrawableChild(new JetButton(left + 120 + side * 127, row, 123, 18, text, false,
-                () -> { r.run(); JetClient.CFG.save(); clearAndInit(); }));
+        addRenderableWidget(new JetButton(left + 120 + side * 127, row, 123, 18, text, false,
+                () -> { r.run(); JetClient.CFG.save(); rebuildWidgets(); }));
     }
 
     private void slider(String name, int min, int max, int current, IntConsumer set) {
         double start = Math.max(0, Math.min(1, (current - min) / (double) (max - min)));
-        addDrawableChild(new SliderWidget(left + 120, row, 250, 18, Text.literal(name + ": " + current), start) {
+        addRenderableWidget(new AbstractSliderButton(left + 120, row, 250, 18, Component.literal(name + ": " + current), start) {
             private int get() { return min + (int) Math.round(value * (max - min)); }
             @Override
-            protected void updateMessage() { setMessage(Text.literal(name + ": " + get())); }
+            protected void updateMessage() { setMessage(Component.literal(name + ": " + get())); }
             @Override
             protected void applyValue() { set.accept(get()); }
         });
@@ -144,47 +144,47 @@ public class JetMenu extends Screen {
     private void toggle(String text, boolean on, Runnable r) { button(text + ": " + (on ? "ON" : "OFF"), r); }
 
     private void folder(String name) {
-        button("Open " + name + " folder", () -> Util.getOperatingSystem().open(Config.DIR.resolve(name).toFile()));
+        button("Open " + name + " folder", () -> Blaze3D.openPath(Config.DIR.resolve(name)));
     }
 
-    private TextFieldWidget field(String hint, String value, int max, Consumer<String> change) {
-        TextFieldWidget f = new TextFieldWidget(textRenderer, left + 120, row, 250, 18, Text.literal(hint));
+    private EditBox field(String hint, String value, int max, Consumer<String> change) {
+        EditBox f = new EditBox(font, left + 120, row, 250, 18, Component.literal(hint));
         f.setMaxLength(max);
-        f.setText(value);
-        f.setPlaceholder(Text.literal(hint));
-        f.setChangedListener(change);
-        addDrawableChild(f);
+        f.setValue(value);
+        f.setHint(Component.literal(hint));
+        f.setResponder(change);
+        addRenderableWidget(f);
         row += 22;
         return f;
     }
 
     @Override
-    public void renderBackground(DrawContext c, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor c, int mouseX, int mouseY, float delta) {
         c.fill(0, 0, width, height, 0x60000000);
         JetClient.glass(c, left, top, 400, 230, 0xA0101014, 0x804FC3FF);
         c.fill(left + 102, top + 4, left + 103, top + 226, 0x30FFFFFF);
     }
 
     @Override
-    public void render(DrawContext c, int mouseX, int mouseY, float delta) {
-        super.render(c, mouseX, mouseY, delta);
-        c.drawText(textRenderer, "JET  |  " + TABS[tab], left + 120, top + 8, 0xFF4FC3FF, true);
+    public void extractRenderState(GuiGraphicsExtractor c, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(c, mouseX, mouseY, delta);
+        c.text(font, "JET  |  " + TABS[tab], left + 120, top + 8, 0xFF4FC3FF, true);
         String status = switch (tab) {
             case 1, 2, 6 -> Textures.status;
             case 7 -> "Subscribers: " + Online.subs;
             case 8 -> Online.spotifyStatus + "  " + Online.song;
             default -> "";
         };
-        c.drawText(textRenderer, textRenderer.trimToWidth(status, 270), left + 120, top + 202, 0xFFFFFFFF, false);
-        c.drawText(textRenderer, textRenderer.trimToWidth(note, 270), left + 120, top + 215, 0xFFA0A8B8, false);
+        c.text(font, font.plainSubstrByWidth(status, 270), left + 120, top + 202, 0xFFFFFFFF, false);
+        c.text(font, font.plainSubstrByWidth(note, 270), left + 120, top + 215, 0xFFA0A8B8, false);
     }
 
     @Override
-    public void close() {
+    public void onClose() {
         JetClient.CFG.save();
-        client.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     @Override
-    public boolean shouldPause() { return false; }
+    public boolean isPauseScreen() { return false; }
 }

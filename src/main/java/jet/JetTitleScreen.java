@@ -1,31 +1,31 @@
 package jet;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.network.chat.Component;
 
 public class JetTitleScreen extends Screen {
-    public JetTitleScreen() { super(Text.literal("Jet Client")); }
+    public JetTitleScreen() { super(Component.literal("Jet Client")); }
 
     @Override
     protected void init() {
         int x = width / 2 - 90, y = height / 2 - 34;
-        add(x, y, 180, "Singleplayer", () -> client.setScreen(new SelectWorldScreen(this)));
-        add(x, y + 24, 180, "Multiplayer", () -> client.setScreen(new MultiplayerScreen(this)));
-        add(x, y + 48, 180, "Jet Menu", () -> client.setScreen(new JetMenu(this)));
-        add(x, y + 72, 88, "Options", () -> client.setScreen(new OptionsScreen(this, client.options)));
-        add(x + 92, y + 72, 88, "Quit", () -> client.scheduleStop());
+        add(x, y, 180, "Singleplayer", () -> minecraft.gui.setScreen(new SelectWorldScreen(this)));
+        add(x, y + 24, 180, "Multiplayer", () -> minecraft.gui.setScreen(new JoinMultiplayerScreen(this)));
+        add(x, y + 48, 180, "Jet Menu", () -> minecraft.gui.setScreen(new JetMenu(this)));
+        add(x, y + 72, 88, "Options", () -> minecraft.gui.setScreen(new OptionsScreen(this, minecraft.options)));
+        add(x + 92, y + 72, 88, "Quit", () -> minecraft.stop());
     }
 
     private void add(int x, int y, int w, String label, Runnable r) {
-        addDrawableChild(new JetButton(x, y, w, 20, label, false, r));
+        addRenderableWidget(new JetButton(x, y, w, 20, label, false, r));
     }
 
     @Override
-    public void renderBackground(DrawContext c, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor c, int mouseX, int mouseY, float delta) {
         c.fillGradient(0, 0, width, height, 0xFF1B2A55, 0xFF0A0614);
         long t = System.currentTimeMillis();
         int[] colors = {0x4FC3FF, 0xB388FF, 0xFF5C9D, 0x4FFFD0};
@@ -43,16 +43,15 @@ public class JetTitleScreen extends Screen {
             int y = i * 71 % Math.max(1, height);
             c.fill(x, y, x + len, y + 1, 0x604FC3FF);
         }
-        c.draw();
-        applyBlur(delta); // frosted look (follows the Menu Background Blur setting)
-        client.getFramebuffer().beginWrite(false);
+        c.nextStratum();
+        extractBlurredBackground(c); // frosted look (follows the Menu Background Blur setting)
         JetClient.glass(c, width / 2 - 108, height / 2 - 96, 216, 170, 0x28FFFFFF, 0x80FFFFFF);
-        var m = c.getMatrices();
-        m.push();
-        m.translate(width / 2f, height / 2f - 80, 0);
-        m.scale(3, 3, 1);
-        c.drawCenteredTextWithShadow(textRenderer, "JET CLIENT", 0, 0, 0xFFFFFFFF);
-        m.pop();
+        var m = c.pose();
+        m.pushMatrix();
+        m.translate(width / 2f, height / 2f - 80);
+        m.scale(3, 3);
+        c.centeredText(font, "JET CLIENT", 0, 0, 0xFFFFFFFF);
+        m.popMatrix();
     }
 
     @Override

@@ -2,7 +2,7 @@ package jet;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.util.Util;
+import com.mojang.blaze3d.Blaze3D;
 import java.io.*;
 import java.net.*;
 import java.net.http.*;
@@ -56,9 +56,9 @@ public class Online {
             server = s;
             Thread.startVirtualThread(() -> waitForLogin(s, id, verifier, state));
             spotifyStatus = "Finish login in your browser";
-            Util.getOperatingSystem().open("https://accounts.spotify.com/authorize?response_type=code&client_id=" + enc(id)
+            Blaze3D.openUri(URI.create("https://accounts.spotify.com/authorize?response_type=code&client_id=" + enc(id)
                     + "&redirect_uri=" + enc(REDIRECT) + "&code_challenge_method=S256&code_challenge=" + challenge
-                    + "&state=" + state + "&scope=" + enc("user-read-currently-playing user-modify-playback-state"));
+                    + "&state=" + state + "&scope=" + enc("user-read-currently-playing user-modify-playback-state")));
         } catch (Exception e) { spotifyStatus = "Could not start login: " + e.getMessage(); }
     }
 

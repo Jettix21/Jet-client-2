@@ -1,40 +1,43 @@
 package jet.mixin;
 
 import jet.JetClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(InventoryScreen.class)
-public abstract class InventoryMixin extends HandledScreen<PlayerScreenHandler> {
-    private InventoryMixin(PlayerScreenHandler h, PlayerInventory i, Text t) { super(h, i, t); }
+public abstract class InventoryMixin extends AbstractContainerScreen<InventoryMenu> {
+    private InventoryMixin(InventoryMenu m, Inventory i, Component t) { super(m, i, t); }
 
-    @Inject(method = "drawBackground", at = @At("HEAD"), cancellable = true)
-    private void jet$black(DrawContext c, float delta, int mouseX, int mouseY, CallbackInfo ci) {
+    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
+    private void jet$black(GuiGraphicsExtractor c, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (!JetClient.CFG.blackInventory) return;
-        c.fill(x, y, x + backgroundWidth, y + backgroundHeight, 0xE8050507);
-        c.drawBorder(x, y, backgroundWidth, backgroundHeight, 0xFF4FC3FF);
+        extractTransparentBackground(c);
+        int x = leftPos, y = topPos;
+        c.fill(x, y, x + imageWidth, y + imageHeight, 0xE8050507);
+        c.outline(x, y, imageWidth, imageHeight, 0xFF4FC3FF);
         c.fill(x + 26, y + 8, x + 75, y + 78, 0xFF000000);
-        for (Slot s : handler.slots) {
+        for (Slot s : menu.slots) {
             c.fill(x + s.x - 1, y + s.y - 1, x + s.x + 17, y + s.y + 17, 0xFF17181D);
-            c.drawBorder(x + s.x - 1, y + s.y - 1, 18, 18, 0x30FFFFFF);
+            c.outline(x + s.x - 1, y + s.y - 1, 18, 18, 0x30FFFFFF);
         }
-        InventoryScreen.drawEntity(c, x + 26, y + 8, x + 75, y + 78, 30, 0.0625f, mouseX, mouseY, client.player);
+        InventoryScreen.extractEntityInInventoryFollowsMouse(c, x + 26, y + 8, x + 75, y + 78, 30, 0.0625f,
+                mouseX, mouseY, minecraft.player);
         ci.cancel();
     }
 
-    @Inject(method = "drawForeground", at = @At("HEAD"), cancellable = true)
-    private void jet$title(DrawContext c, int mouseX, int mouseY, CallbackInfo ci) {
+    @Inject(method = "extractLabels", at = @At("HEAD"), cancellable = true)
+    private void jet$title(GuiGraphicsExtractor c, int mouseX, int mouseY, CallbackInfo ci) {
         if (!JetClient.CFG.blackInventory) return;
-        c.drawText(textRenderer, title, titleX, titleY, 0xFF9FDCFF, false);
+        c.text(font, title, titleLabelX, titleLabelY, 0xFF9FDCFF, false);
         ci.cancel();
     }
 }
