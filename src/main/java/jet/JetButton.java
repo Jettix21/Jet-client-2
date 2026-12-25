@@ -21,11 +21,9 @@ public class JetButton extends PressableWidget {
 
     @Override
     protected void renderWidget(DrawContext c, int mouseX, int mouseY, float delta) {
-        int x = getX(), y = getY(), r = x + getWidth(), b = y + getHeight();
+        int x = getX(), y = getY();
         boolean hot = isSelected() || active_;
-        c.fillGradient(x, y, r, b, hot ? 0xE0303848 : 0xB0181a20, hot ? 0xE0141c2c : 0xC0050507);
-        c.fill(x + 1, y + 1, r - 1, y + getHeight() / 2, 0x18FFFFFF); // gloss
-        c.drawBorder(x, y, getWidth(), getHeight(), hot ? 0xFF4FC3FF : 0x40FFFFFF);
+        JetClient.glass(c, x, y, getWidth(), getHeight(), hot ? 0x604FC3FF : 0x30FFFFFF, hot ? 0xD09FDCFF : 0x60FFFFFF);
         c.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, getMessage(),
                 x + getWidth() / 2, y + (getHeight() - 8) / 2, hot ? 0xFF9FDCFF : 0xFFFFFFFF);
     }

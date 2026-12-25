@@ -26,18 +26,27 @@ public class JetTitleScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext c, int mouseX, int mouseY, float delta) {
-        c.fillGradient(0, 0, width, height, 0xFF0B1020, 0xFF000000);
+        c.fillGradient(0, 0, width, height, 0xFF1B2A55, 0xFF0A0614);
         long t = System.currentTimeMillis();
-        for (int i = 0; i < 45; i++) { // jet streaks
+        int[] colors = {0x4FC3FF, 0xB388FF, 0xFF5C9D, 0x4FFFD0};
+        for (int i = 0; i < 4; i++) { // drifting light orbs behind the glass
+            double a = t / (3000.0 + i * 900) + i * 1.7;
+            int cx = (int) (width / 2 + Math.cos(a) * width * 0.3);
+            int cy = (int) (height / 2 + Math.sin(a * 1.3) * height * 0.3);
+            for (int r = height / 4; r > 0; r -= 6) {
+                JetClient.glass(c, cx - r, cy - r, r * 2, r * 2, 0x14000000 | colors[i], 0);
+            }
+        }
+        for (int i = 0; i < 30; i++) {
             int len = 12 + i * 7 % 50;
             int x = (int) ((t / (8 + i % 9) + i * 137L) % (width + len)) - len;
             int y = i * 71 % Math.max(1, height);
-            c.fill(x, y, x + len, y + 1, 0x304FC3FF);
-            c.fill(x + len - 3, y, x + len, y + 1, 0xC0CFEFFF);
+            c.fill(x, y, x + len, y + 1, 0x604FC3FF);
         }
-        c.fill(width / 2 - 104, height / 2 - 92, width / 2 + 104, height / 2 + 70, 0x80000000);
-        c.fill(width / 2 - 104, height / 2 - 92, width / 2 + 104, height / 2 - 52, 0x14FFFFFF);
-        c.drawBorder(width / 2 - 104, height / 2 - 92, 208, 162, 0x604FC3FF);
+        c.draw();
+        applyBlur(delta); // frosted look (follows the Menu Background Blur setting)
+        client.getFramebuffer().beginWrite(false);
+        JetClient.glass(c, width / 2 - 108, height / 2 - 96, 216, 170, 0x28FFFFFF, 0x80FFFFFF);
         var m = c.getMatrices();
         m.push();
         m.translate(width / 2f, height / 2f - 80, 0);

@@ -2,7 +2,9 @@ package jet;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import java.util.function.IntConsumer;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 import java.util.List;
@@ -36,9 +38,16 @@ public class JetMenu extends Screen {
         switch (tab) {
             case 0 -> {
                 toggle("Hide scoreboard", c.scoreboardHidden, () -> c.scoreboardHidden ^= true);
-                button("Move left / right: " + c.sbX, () -> c.sbX = c.sbX <= -200 ? 0 : c.sbX - 20);
-                button("Move up / down: " + c.sbY, () -> c.sbY = c.sbY >= 80 ? -80 : c.sbY + 20);
-                button("Size: " + c.sbScale + "%", () -> c.sbScale = c.sbScale >= 150 ? 50 : c.sbScale + 25);
+                field("Background hex, e.g. 1E90FF", c.sbColor, 7, v -> c.sbColor = v);
+                field("Title bar hex", c.sbTitleColor, 7, v -> c.sbTitleColor = v);
+                field("Text hex (empty = server colors)", c.sbTextColor, 7, v -> c.sbTextColor = v);
+                slider("Background opacity", 0, 100, c.sbOpacity, v -> c.sbOpacity = v);
+                half(0, "Numbers: " + (c.sbNumbers ? "ON" : "OFF"), () -> c.sbNumbers ^= true);
+                half(1, "Border: " + (c.sbBorder ? "ON" : "OFF"), () -> c.sbBorder ^= true);
+                row += 22;
+                slider("Left / right", -300, 0, c.sbX, v -> c.sbX = v);
+                slider("Up / down", -100, 100, c.sbY, v -> c.sbY = v);
+                slider("Size %", 50, 150, c.sbScale, v -> c.sbScale = v);
             }
             case 1 -> {
                 button("Skin: " + label(c.skin), () -> { c.skin = next(Textures.list("skins"), c.skin); Textures.loadSaved(); });
@@ -65,10 +74,9 @@ public class JetMenu extends Screen {
             }
             case 5 -> {
                 String[] corners = {"Bottom right", "Bottom left", "Top right", "Top left"};
-                String[] opacity = {"Light", "Medium", "Dark"};
                 toggle("Keyboard overlay", c.keys, () -> c.keys ^= true);
                 button("Position: " + corners[c.keyCorner], () -> c.keyCorner = (c.keyCorner + 1) % 4);
-                button("Glass: " + opacity[c.keyOpacity], () -> c.keyOpacity = (c.keyOpacity + 1) % 3);
+                slider("Opacity", 0, 100, c.keyAlpha, v -> c.keyAlpha = v);
             }
             case 6 -> {
                 TextFieldWidget name = field("Minecraft username", "", 16, s -> {});
@@ -96,6 +104,7 @@ public class JetMenu extends Screen {
                 note = "Hold Left Alt. Some servers ban freelook!";
             }
             default -> {
+                slider("HUD background opacity", 0, 100, c.hudOpacity, v -> c.hudOpacity = v);
                 toggle("FPS", c.fps, () -> c.fps ^= true);
                 toggle("Armor stats", c.armor, () -> c.armor ^= true);
                 toggle("Food saturation", c.saturation, () -> c.saturation ^= true);
@@ -112,6 +121,23 @@ public class JetMenu extends Screen {
     private void button(String text, Runnable r) {
         addDrawableChild(new JetButton(left + 120, row, 250, 18, text, false,
                 () -> { r.run(); JetClient.CFG.save(); clearAndInit(); }));
+        row += 22;
+    }
+
+    private void half(int side, String text, Runnable r) {
+        addDrawableChild(new JetButton(left + 120 + side * 127, row, 123, 18, text, false,
+                () -> { r.run(); JetClient.CFG.save(); clearAndInit(); }));
+    }
+
+    private void slider(String name, int min, int max, int current, IntConsumer set) {
+        double start = Math.max(0, Math.min(1, (current - min) / (double) (max - min)));
+        addDrawableChild(new SliderWidget(left + 120, row, 250, 18, Text.literal(name + ": " + current), start) {
+            private int get() { return min + (int) Math.round(value * (max - min)); }
+            @Override
+            protected void updateMessage() { setMessage(Text.literal(name + ": " + get())); }
+            @Override
+            protected void applyValue() { set.accept(get()); }
+        });
         row += 22;
     }
 
@@ -135,10 +161,8 @@ public class JetMenu extends Screen {
     @Override
     public void renderBackground(DrawContext c, int mouseX, int mouseY, float delta) {
         c.fill(0, 0, width, height, 0x60000000);
-        c.fillGradient(left, top, left + 400, top + 230, 0xD0101014, 0xE0000000);
-        c.fill(left, top, left + 400, top + 22, 0x18FFFFFF);
+        JetClient.glass(c, left, top, 400, 230, 0xA0101014, 0x804FC3FF);
         c.fill(left + 102, top + 4, left + 103, top + 226, 0x30FFFFFF);
-        c.drawBorder(left, top, 400, 230, 0x804FC3FF);
     }
 
     @Override

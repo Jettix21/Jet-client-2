@@ -9,7 +9,10 @@ public class Config {
     public boolean freelook = true, blackInventory = true;
     public boolean scoreboardHidden = false, showText = false, showSubs = false, showSong = true;
     public int sbX = 0, sbY = 0, sbScale = 100;
-    public int keyOpacity = 1, keyCorner = 0;
+    public int keyAlpha = 50, hudOpacity = 55, keyCorner = 0;
+    public int sbOpacity = 40;
+    public String sbColor = "000000", sbTitleColor = "000000", sbTextColor = "";
+    public boolean sbNumbers = true, sbBorder = false;
     public int sky = 0, time = 0, textColor = 0, textSize = 100;
     public String text = "Jet Client", skin = "", cape = "";
     public boolean slim = false;

@@ -66,16 +66,37 @@ public class JetClient implements ClientModInitializer {
         return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.7f, 1f);
     }
 
+    public static int argb(int rgb, int percent) {
+        return Math.max(0, Math.min(100, percent)) * 255 / 100 << 24 | rgb;
+    }
+
+    public static int hex(String s, int fallback) {
+        String h = s.trim().replace("#", "");
+        return h.matches("[0-9a-fA-F]{6}") ? Integer.parseInt(h, 16) : fallback;
+    }
+
+    /** Rounded, glossy rectangle. */
+    public static void glass(DrawContext c, int x, int y, int w, int h, int fill, int edge) {
+        int[] in = {3, 2, 1};
+        for (int i = 0; i < 3; i++) {
+            c.fill(x + in[i], y + i, x + w - in[i], y + i + 1, edge);
+            c.fill(x + in[i], y + h - 1 - i, x + w - in[i], y + h - i, fill);
+        }
+        c.fill(x, y + 3, x + w, y + h - 3, fill);
+        c.fill(x, y + 3, x + 1, y + h - 3, edge);
+        c.fill(x + w - 1, y + 3, x + w, y + h - 3, edge);
+        c.fillGradient(x + 2, y + 2, x + w - 2, y + h / 2, 0x28FFFFFF, 0x08FFFFFF);
+    }
+
     private static void box(DrawContext c, int x, int y, String s) {
         var tr = MinecraftClient.getInstance().textRenderer;
-        c.fill(x, y, x + tr.getWidth(s) + 8, y + 13, 0x90000000);
+        c.fill(x, y, x + tr.getWidth(s) + 8, y + 13, argb(0, CFG.hudOpacity));
         c.drawText(tr, s, x + 4, y + 3, 0xFFFFFFFF, true);
     }
 
     private static void key(DrawContext c, int x, int y, int w, String label, boolean down) {
-        int alpha = new int[]{0x40, 0x80, 0xC0}[CFG.keyOpacity];
-        c.fill(x, y, x + w, y + 20, down ? 0xC0FFFFFF : alpha << 24);
-        c.fill(x, y, x + w, y + 1, 0x60FFFFFF);
+        c.fill(x, y, x + w, y + 20, down ? 0xC0FFFFFF : argb(0, CFG.keyAlpha));
+        c.fill(x, y, x + w, y + 1, argb(0xFFFFFF, CFG.keyAlpha / 2));
         c.drawCenteredTextWithShadow(MinecraftClient.getInstance().textRenderer, label, x + w / 2, y + 6,
                 down ? 0xFF4FC3FF : 0xFFFFFFFF);
     }
